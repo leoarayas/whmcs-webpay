@@ -7,6 +7,11 @@ on [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 ## [Unreleased]
 
 ### Added
+- `WebpayDirecto\Credentials` para resolver las credenciales del gateway en tres formatos:
+  valor plano, `file:/ruta/credenciales.php` (fuera del webroot, permisos `600`, con las claves
+  `apiKey` y `apiSecret`) y `tbk1:...` (cifrado con `encrypt()` de WHMCS). Con `file:` la base de
+  datos guarda solo la ruta y el secreto no queda en `tblpaymentgateways`.
+- Tests unitarios del resolver (`tests/Unit/CredentialsTest.php`).
 - Timed HMAC signature validation for callback (`X-Clevers-Timestamp` header,
   configurable replay window via `callbackReplayWindow`). Closes CLE-82,
   CLE-88, CLE-106.

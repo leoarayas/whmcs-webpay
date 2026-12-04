@@ -231,4 +231,22 @@ if (!function_exists('logActivity')) {
     }
 }
 
+if (!function_exists('encrypt')) {
+    function encrypt(string $value): string
+    {
+        return 'enc:' . base64_encode($value);
+    }
+}
+
+if (!function_exists('decrypt')) {
+    function decrypt(string $value): string
+    {
+        if (strpos($value, 'enc:') !== 0) {
+            throw new RuntimeException('Valor no cifrado por el stub.');
+        }
+
+        return (string) base64_decode(substr($value, 4), true);
+    }
+}
+
 }

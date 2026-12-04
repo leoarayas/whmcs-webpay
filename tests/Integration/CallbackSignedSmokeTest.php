@@ -83,6 +83,8 @@ final class CallbackSignedSmokeTest extends \PHPUnit\Framework\TestCase
         copy($repoRoot . '/modules/gateways/webpaydirecto/lib/Config.class.php', $libDir . '/Config.class.php');
         copy($repoRoot . '/modules/gateways/webpaydirecto/lib/TransactionStore.class.php', $libDir . '/TransactionStore.class.php');
         copy($repoRoot . '/modules/gateways/webpaydirecto/lib/PaymentProcessor.class.php', $libDir . '/PaymentProcessor.class.php');
+        // El stub de TransbankApi implementa esta interfaz: sin ella el callback no arranca.
+        copy($repoRoot . '/modules/gateways/webpaydirecto/lib/TransbankClientInterface.php', $libDir . '/TransbankClientInterface.php');
 
         file_put_contents(
             $libDir . '/TransbankApi.class.php',
@@ -90,6 +92,8 @@ final class CallbackSignedSmokeTest extends \PHPUnit\Framework\TestCase
 <?php
 
 namespace WebpayDirecto;
+
+require_once __DIR__ . '/TransbankClientInterface.php';
 
 class TransbankApi implements TransbankClientInterface
 {

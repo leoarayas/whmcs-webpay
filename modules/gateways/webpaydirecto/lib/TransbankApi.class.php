@@ -3,6 +3,7 @@
 namespace WebpayDirecto;
 
 require_once __DIR__ . '/TransbankClientInterface.php';
+require_once __DIR__ . '/Credentials.class.php';
 
 class TransbankApi implements TransbankClientInterface
 {
@@ -12,8 +13,9 @@ class TransbankApi implements TransbankClientInterface
 
     public function __construct(string $apiKey, string $apiSecret, string $baseUrl)
     {
-        $this->apiKey = $apiKey;
-        $this->apiSecret = $apiSecret;
+        // Resuelve file:/ruta/credenciales.php y valores cifrados (tbk1:).
+        $this->apiKey = Credentials::reveal($apiKey, 'apiKey');
+        $this->apiSecret = Credentials::reveal($apiSecret, 'apiSecret');
         $this->baseUrl = rtrim($baseUrl, '/');
     }
 
@@ -38,11 +40,14 @@ class TransbankApi implements TransbankClientInterface
             return $instance;
         }
 
-        return new self(
-            (string) ($gatewayParams['apiKey'] ?? ''),
-            (string) ($gatewayParams['apiSecret'] ?? ''),
-            $baseUrl
-        );
+        $apiKey = Credentials::reveal((string) ($gatewayParams['apiKey'] ?? ''), 'apiKey');
+        $apiSecret = Credentials::reveal((string) ($gatewayParams['apiSecret'] ?? ''), 'apiSecret');
+
+        if ($apiKey === '' || $apiSecret === '') {
+            throw new \RuntimeException('Faltan las credenciales de Transbank (API Key y API Secret).');
+        }
+
+        return new self($apiKey, $apiSecret, $baseUrl);
     }
 
     private function request(string $method, string $path, ?array $payload = null): array

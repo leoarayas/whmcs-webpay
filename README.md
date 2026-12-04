@@ -51,6 +51,28 @@ Nota: Lara Theme de WHMCS Marketplace es principalmente tema de administración;
    - `API Secret` (`Tbk-Api-Key-Secret`)
    - `Callback Secret` (recomendado para endpoint server-to-server)
 
+### Credenciales fuera de la base de datos
+
+`API Key` y `API Secret` aceptan tres formatos:
+
+| Formato | Ejemplo | Notas |
+|---|---|---|
+| Valor plano | `597053294927` | Queda guardado en `tblpaymentgateways` (texto plano). |
+| Archivo | `file:/home/usuario/.whmcs-transbank-credentials.php` | **Recomendado**: el secreto no queda en la base de datos. |
+| Cifrado de WHMCS | `tbk1:...` | Valor cifrado con `encrypt()`; lo descifra el gateway. |
+
+El archivo debe estar **fuera del webroot**, legible solo por el usuario de hosting y con permisos `600`:
+
+```php
+<?php
+return [
+    'apiKey' => '597053294927',   // codigo de comercio (Tbk-Api-Key-Id)
+    'apiSecret' => '...',         // API key (Tbk-Api-Key-Secret)
+];
+```
+
+Cuando el gateway resuelve un valor `file:`, la base de datos solo guarda la ruta.
+
 ## Deployment y operación
 
 ### 1) Configuración de webhook en Transbank
