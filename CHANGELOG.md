@@ -4,6 +4,19 @@ All notable changes to **whmcs-webpay** are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-04
+
+### Added
+- El `Callback Secret` también acepta `file:/ruta/credenciales.php` y `tbk1:...`: el callback y la
+  pantalla de configuración resuelven el valor antes de validar la firma, así ningún secreto queda en
+  la base de datos.
+- Tests de `TransbankApi::create()` con credenciales en archivo, valores planos, valores faltantes y
+  factory de pruebas.
+
+### Changed
+- PHPStan sube de nivel 3 a **nivel 6** y deja de excluir `AmountNormalizer` e `Intermediate`.
+- El CI ejecuta PHPStan en modo estricto (antes usaba `|| true`, así que nunca fallaba).
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

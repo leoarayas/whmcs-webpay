@@ -30,6 +30,9 @@ class AmountNormalizer
         return is_numeric($value) ? (float) $value : 0.0;
     }
 
+    /**
+     * @return int|float CLP se devuelve como entero; el resto con dos decimales.
+     */
     public static function normalize(string $raw, string $currency)
     {
         $parsed = self::parse($raw);

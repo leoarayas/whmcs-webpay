@@ -19,16 +19,27 @@ class TransbankApi implements TransbankClientInterface
         $this->baseUrl = rtrim($baseUrl, '/');
     }
 
+    /**
+     * @param array<string,mixed> $payload
+     *
+     * @return array<string,mixed>
+     */
     public function createTransaction(array $payload): array
     {
         return $this->request('POST', Config::API_PATH, $payload);
     }
 
+    /**
+     * @return array<string,mixed>
+     */
     public function commitTransaction(string $token): array
     {
         return $this->request('PUT', Config::API_PATH . '/' . rawurlencode($token));
     }
 
+    /**
+     * @param array<string,mixed> $gatewayParams
+     */
     public static function create(array $gatewayParams, string $baseUrl): TransbankClientInterface
     {
         $factory = $GLOBALS['test_transbank_api_factory'] ?? null;
@@ -50,6 +61,11 @@ class TransbankApi implements TransbankClientInterface
         return new self($apiKey, $apiSecret, $baseUrl);
     }
 
+    /**
+     * @param array<string,mixed>|null $payload
+     *
+     * @return array<string,mixed>
+     */
     private function request(string $method, string $path, ?array $payload = null): array
     {
         $url = $this->baseUrl . $path;
@@ -118,6 +134,9 @@ class TransbankApi implements TransbankClientInterface
         return $decoded;
     }
 
+    /**
+     * @param array<string,mixed> $context
+     */
     private function logApiError(string $message, array $context): void
     {
         if (function_exists('logTransaction')) {

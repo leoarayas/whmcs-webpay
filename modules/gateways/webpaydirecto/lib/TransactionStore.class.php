@@ -142,6 +142,9 @@ class TransactionStore
         ]);
     }
 
+    /**
+     * @param array<string,mixed> $payload
+     */
     public static function saveCommitResult(string $token, array $payload): void
     {
         self::ensureTable();

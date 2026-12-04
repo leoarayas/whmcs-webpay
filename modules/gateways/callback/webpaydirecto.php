@@ -1,10 +1,12 @@
 <?php
 
 use WebpayDirecto\Config;
+use WebpayDirecto\Credentials;
 use WebpayDirecto\PaymentProcessor;
 use WebpayDirecto\TransactionStore;
 
 require_once __DIR__ . '/../webpaydirecto/lib/Config.class.php';
+require_once __DIR__ . '/../webpaydirecto/lib/Credentials.class.php';
 require_once __DIR__ . '/../webpaydirecto/lib/TransbankApi.class.php';
 require_once __DIR__ . '/../webpaydirecto/lib/TransactionStore.class.php';
 require_once __DIR__ . '/../webpaydirecto/lib/PaymentProcessor.class.php';
@@ -40,7 +42,7 @@ try {
         exit;
     }
 
-    $callbackSecret = trim((string) ($gatewayParams['callbackSecret'] ?? ''));
+    $callbackSecret = Credentials::reveal(trim((string) ($gatewayParams['callbackSecret'] ?? '')), 'callbackSecret');
     if ($callbackSecret === '') {
         http_response_code(503);
         echo json_encode(['ok' => false, 'message' => 'Callback secret no configurado']);

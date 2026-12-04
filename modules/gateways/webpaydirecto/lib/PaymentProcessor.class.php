@@ -6,6 +6,9 @@ use WHMCS\Database\Capsule;
 
 class PaymentProcessor
 {
+    /**
+     * @return array<string,mixed>
+     */
     public static function processCommitToken(string $tokenWs, string $source = 'return'): array
     {
         $correlationId = TransactionStore::getOrCreateCorrelationId($tokenWs);
@@ -181,16 +184,25 @@ class PaymentProcessor
             ->exists();
     }
 
+    /**
+     * @param array<string,mixed> $gatewayParams
+     */
     private static function createApi(array $gatewayParams, string $baseUrl): TransbankClientInterface
     {
         return TransbankApi::create($gatewayParams, $baseUrl);
     }
 
+    /**
+     * @param array<string,mixed> $context
+     */
     private static function logTrace(string $event, array $context): void
     {
         self::logStructured('info', $event, $context);
     }
 
+    /**
+     * @param array<string,mixed> $context
+     */
     public static function logStructured(string $severity, string $event, array $context): void
     {
         $severity = strtolower($severity);

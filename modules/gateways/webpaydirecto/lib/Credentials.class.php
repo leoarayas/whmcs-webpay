@@ -8,8 +8,8 @@ namespace WebpayDirecto;
  * Acepta tres formatos:
  *  - valor plano: "597053294927"
  *  - `file:/ruta/credenciales.php`: archivo PHP fuera del webroot que devuelve un array
- *    con las claves `apiKey` (codigo de comercio / Tbk-Api-Key-Id) y `apiSecret`
- *    (API key / Tbk-Api-Key-Secret).
+ *    con las claves `apiKey` (codigo de comercio / Tbk-Api-Key-Id), `apiSecret`
+ *    (API key / Tbk-Api-Key-Secret) y `callbackSecret` (firma HMAC del callback).
  *  - `tbk1:...`: valor cifrado con la funcion `decrypt()` de WHMCS.
  */
 class Credentials

@@ -51,7 +51,7 @@ jobs:
       - name: Run PHPStan static analysis
         if: matrix.php-version == '8.1'
         run: |
-          php phpstan.phar analyse modules/gateways/webpaydirecto/lib --level=3 --no-progress --error-format=raw || true
+          php phpstan.phar analyse --no-progress --error-format=raw
 
   php-lint:
     name: PHP syntax check

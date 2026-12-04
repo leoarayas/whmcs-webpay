@@ -3,6 +3,7 @@
 require_once __DIR__ . '/webpaydirecto/lib/Config.class.php';
 
 use WebpayDirecto\Config;
+use WebpayDirecto\Credentials;
 use WHMCS\Database\Capsule;
 
 function webpaydirecto_getStoredSetting(string $setting, string $default = ''): string
@@ -17,7 +18,8 @@ function webpaydirecto_getStoredSetting(string $setting, string $default = ''): 
             return $default;
         }
 
-        return trim((string) ($row->value ?? $default));
+        // El setting puede ser un valor, `file:/ruta/credenciales.php` o `tbk1:...`.
+        return Credentials::reveal((string) ($row->value ?? $default), $setting);
     } catch (\Throwable $e) {
         return $default;
     }

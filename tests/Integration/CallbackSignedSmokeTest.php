@@ -85,6 +85,7 @@ final class CallbackSignedSmokeTest extends \PHPUnit\Framework\TestCase
         copy($repoRoot . '/modules/gateways/webpaydirecto/lib/PaymentProcessor.class.php', $libDir . '/PaymentProcessor.class.php');
         // El stub de TransbankApi implementa esta interfaz: sin ella el callback no arranca.
         copy($repoRoot . '/modules/gateways/webpaydirecto/lib/TransbankClientInterface.php', $libDir . '/TransbankClientInterface.php');
+        copy($repoRoot . '/modules/gateways/webpaydirecto/lib/Credentials.class.php', $libDir . '/Credentials.class.php');
 
         file_put_contents(
             $libDir . '/TransbankApi.class.php',
