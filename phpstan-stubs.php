@@ -3,36 +3,39 @@
 declare(strict_types=1);
 
 namespace WHMCS\Database {
+    class SchemaStub
+    {
+        public function hasTable(string $name): bool { return true; }
+        public function hasColumn(string $table, string $column): bool { return true; }
+        public function create(string $table, callable $callback): void {}
+        public function table(string $table, callable $callback): void {}
+    }
+
+    class QueryStub
+    {
+        public function where(...$args): self { return $this; }
+        public function whereIn(string $column, array $values): self { return $this; }
+        public function orderBy(string $column, string $direction = 'asc'): self { return $this; }
+        public function limit(int $value): self { return $this; }
+        public function first() { return null; }
+        public function get(array $columns = ['*']): array { return []; }
+        public function exists(): bool { return false; }
+        public function update(array $data): int { return 0; }
+        public function insert(array $data): bool { return true; }
+        public function count(): int { return 0; }
+        public function delete(): int { return 0; }
+    }
+
     class Capsule
     {
-        /**
-         * @return object
-         */
-        public static function table(string $name): object
+        public static function table(string $name): QueryStub
         {
-            return new class {
-                public function where(...$args): self { return $this; }
-                public function whereIn(string $column, array $values): self { return $this; }
-                public function first() { return null; }
-                public function exists(): bool { return false; }
-                public function update(array $data): int { return 0; }
-                public function insert(array $data): bool { return true; }
-                public function count(): int { return 0; }
-                public function delete(): int { return 0; }
-            };
+            return new QueryStub();
         }
 
-        /**
-         * @return object
-         */
-        public static function schema(): object
+        public static function schema(): SchemaStub
         {
-            return new class {
-                public function hasTable(string $name): bool { return true; }
-                public function hasColumn(string $table, string $column): bool { return true; }
-                public function create(string $table, callable $callback): void {}
-                public function table(string $table, callable $callback): void {}
-            };
+            return new SchemaStub();
         }
     }
 }

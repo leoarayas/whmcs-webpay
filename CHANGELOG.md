@@ -12,6 +12,13 @@ on [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
   `apiKey` y `apiSecret`) y `tbk1:...` (cifrado con `encrypt()` de WHMCS). Con `file:` la base de
   datos guarda solo la ruta y el secreto no queda en `tblpaymentgateways`.
 - Tests unitarios del resolver (`tests/Unit/CredentialsTest.php`).
+
+### Fixed
+- El callback server-to-server fallaba con `Class "TransactionStore" not found` porque usaba la clase
+  sin el namespace: ahora importa `WebpayDirecto\TransactionStore`. Es el fallo que mantenía rojo el
+  test de integración y el CI desde agosto.
+- `phpstan-stubs.php` declara `QueryStub`/`SchemaStub` con tipos concretos, así PHPStan deja de reportar
+  `Cannot call method table()` en `TransactionStore`.
 - Timed HMAC signature validation for callback (`X-Clevers-Timestamp` header,
   configurable replay window via `callbackReplayWindow`). Closes CLE-82,
   CLE-88, CLE-106.

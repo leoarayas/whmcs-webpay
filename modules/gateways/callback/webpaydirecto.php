@@ -2,6 +2,7 @@
 
 use WebpayDirecto\Config;
 use WebpayDirecto\PaymentProcessor;
+use WebpayDirecto\TransactionStore;
 
 require_once __DIR__ . '/../webpaydirecto/lib/Config.class.php';
 require_once __DIR__ . '/../webpaydirecto/lib/TransbankApi.class.php';
