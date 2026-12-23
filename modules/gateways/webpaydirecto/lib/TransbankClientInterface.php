@@ -15,4 +15,9 @@ interface TransbankClientInterface
      * @return array<string,mixed>
      */
     public function commitTransaction(string $token): array;
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function getTransactionStatus(string $token): array;
 }

@@ -34,6 +34,7 @@ class TransactionStore
             'correlation_id' => $correlationId,
             'status' => 'RECEIVED',
             'commit_attempts' => 0,
+            'payment_recorded' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -137,12 +138,16 @@ class TransactionStore
             'source' => $source,
             'commit_attempts' => 1,
             'status' => 'RECEIVED',
+            'payment_recorded' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
     }
 
     /**
+     * The payment flow leaves payment_recorded out: the claim and its release own
+     * that flag, and writing it here could undo a release.
+     *
      * @param array<string,mixed> $payload
      */
     public static function saveCommitResult(string $token, array $payload): void
@@ -161,11 +166,14 @@ class TransactionStore
             'status' => $payload['status'] ?? null,
             'response_code' => $payload['response_code'] ?? null,
             'authorization_code' => $payload['authorization_code'] ?? null,
-            'payment_recorded' => !empty($payload['payment_recorded']),
             'raw_response' => $payload['raw_response'] ?? null,
             'source' => $payload['source'] ?? null,
             'updated_at' => $now,
         ];
+
+        if (array_key_exists('payment_recorded', $payload)) {
+            $data['payment_recorded'] = !empty($payload['payment_recorded']);
+        }
 
         if ($existing) {
             Capsule::table(self::TABLE)->where('id', $existing->id)->update($data);
@@ -173,6 +181,7 @@ class TransactionStore
         }
 
         $data['token_ws'] = $token;
+        $data += ['payment_recorded' => false];
         $data['created_at'] = $now;
         Capsule::table(self::TABLE)->insert($data);
     }
@@ -184,23 +193,29 @@ class TransactionStore
         return $row ? !empty($row->payment_recorded) : false;
     }
 
+    /**
+     * Claims the right to record a payment. The check and the write are a single
+     * conditional update, so only one of two concurrent callers gets true.
+     */
     public static function claimPaymentRecorded(string $token, string $source): bool
     {
         self::ensureTable();
 
         $now = date('Y-m-d H:i:s');
-        $existing = Capsule::table(self::TABLE)->where('token_ws', $token)->first();
-        if ($existing) {
-            if (!empty($existing->payment_recorded)) {
-                return false;
-            }
-
-            Capsule::table(self::TABLE)->where('id', $existing->id)->update([
+        $claimed = Capsule::table(self::TABLE)
+            ->where('token_ws', $token)
+            ->where('payment_recorded', false)
+            ->update([
                 'payment_recorded' => true,
                 'source' => $source,
                 'updated_at' => $now,
             ]);
+        if ($claimed > 0) {
             return true;
+        }
+
+        if (Capsule::table(self::TABLE)->where('token_ws', $token)->exists()) {
+            return false;
         }
 
         Capsule::table(self::TABLE)->insert([
@@ -214,6 +229,13 @@ class TransactionStore
             'updated_at' => $now,
         ]);
         return true;
+    }
+
+    public static function releasePaymentClaim(string $token): void
+    {
+        Capsule::table(self::TABLE)
+            ->where('token_ws', $token)
+            ->update(['payment_recorded' => false]);
     }
 
     public static function recordCallbackAttempt(string $tokenWs): void

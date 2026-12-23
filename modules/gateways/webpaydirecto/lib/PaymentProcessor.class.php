@@ -60,9 +60,7 @@ class PaymentProcessor
             $alreadyRecordedInStore = TransactionStore::isPaymentRecorded($tokenWs);
 
             if (!$transactionAlreadyUsed && !$alreadyRecordedInStore) {
-                $paymentClaimed = TransactionStore::claimPaymentRecorded($tokenWs, $source);
-                if ($paymentClaimed) {
-                    addInvoicePayment($invoiceId, $transactionId, $amount, 0, Config::GATEWAY_NAME);
+                if (self::recordPayment($invoiceId, $transactionId, $amount, $source)) {
                     $paymentRecorded = true;
                     logTransaction(Config::GATEWAY_NAME, $commitResponse, 'Pago autorizado y registrado');
                 } else {
@@ -104,7 +102,6 @@ class PaymentProcessor
             'status' => $status,
             'response_code' => $responseCode,
             'authorization_code' => (string) ($commitResponse['authorization_code'] ?? ''),
-            'payment_recorded' => $paymentRecorded,
             'raw_response' => json_encode($commitResponse, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'source' => $source,
         ]);
@@ -116,6 +113,35 @@ class PaymentProcessor
             'response' => $commitResponse,
             'correlationId' => $correlationId,
         ];
+    }
+
+    /**
+     * Records a payment at most once. Every path that records one goes through here.
+     *
+     * @return bool False when it is already recorded, by the module or in WHMCS.
+     */
+    public static function recordPayment(int $invoiceId, string $token, float $amount, string $source): bool
+    {
+        if (self::isTransactionIdUsed($token)) {
+            TransactionStore::claimPaymentRecorded($token, $source);
+            return false;
+        }
+
+        if (!TransactionStore::claimPaymentRecorded($token, $source)) {
+            return false;
+        }
+
+        try {
+            addInvoicePayment($invoiceId, $token, $amount, 0, Config::GATEWAY_NAME);
+        } catch (\Throwable $e) {
+            // Give the claim back so a later run can retry, unless WHMCS did write it.
+            if (!self::isTransactionIdUsed($token)) {
+                TransactionStore::releasePaymentClaim($token);
+            }
+            throw $e;
+        }
+
+        return true;
     }
 
     public static function verifyCallbackSignature(string $secret, string $tokenWs, ?int $invoiceId, string $provided): bool
@@ -177,7 +203,7 @@ class PaymentProcessor
         return (int) preg_replace('/\D+/', '', $buyOrder);
     }
 
-    private static function isTransactionIdUsed(string $transactionId): bool
+    public static function isTransactionIdUsed(string $transactionId): bool
     {
         return Capsule::table('tblaccounts')
             ->where('transid', $transactionId)

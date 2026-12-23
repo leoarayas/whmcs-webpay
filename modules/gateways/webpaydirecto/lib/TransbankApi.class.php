@@ -38,6 +38,14 @@ class TransbankApi implements TransbankClientInterface
     }
 
     /**
+     * @return array<string,mixed>
+     */
+    public function getTransactionStatus(string $token): array
+    {
+        return $this->request('GET', Config::API_PATH . '/' . rawurlencode($token));
+    }
+
+    /**
      * @param array<string,mixed> $gatewayParams
      */
     public static function create(array $gatewayParams, string $baseUrl): TransbankClientInterface

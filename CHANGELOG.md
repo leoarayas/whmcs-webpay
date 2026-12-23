@@ -4,6 +4,18 @@ All notable changes to **whmcs-webpay** are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Consulta de estado en Transbank (`GET /transactions/{token}`) para recuperar pagos cuyo retorno se
+  perdió: corre con el cron de WHMCS y hay un botón "Consultar en Transbank" en la factura del
+  administrador. Nunca confirma transacciones: solo registra las que ya estén `AUTHORIZED`.
+  Requiere copiar `includes/hooks/webpaydirecto.php` al WHMCS.
+
+### Fixed
+- El registro de un pago se reserva de forma atómica, se libera si la escritura en WHMCS falla y no
+  se repite si el token ya está en las transacciones. El cron consulta como máximo 5 pagos por corrida.
+
 ## [1.3.0] - 2026-12-04
 
 ### Added

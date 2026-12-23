@@ -45,6 +45,11 @@ final class CallbackFlowTest extends \PHPUnit\Framework\TestCase
                     ];
                 }
 
+                public function getTransactionStatus(string $token): array
+                {
+                    return [];
+                }
+
                 public function commitTransaction(string $token): array
                 {
                     if ($GLOBALS['test_commit_exception'] instanceof \Throwable) {
