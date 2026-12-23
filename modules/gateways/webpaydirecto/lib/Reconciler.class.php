@@ -22,8 +22,8 @@ class Reconciler
     private const RECHECK_SECONDS = 3600;
     /** Each query can block for 30 seconds, so a cron run only makes a few. */
     private const MAX_PER_RUN = 5;
-    /** Statuses without a final answer yet. */
-    private const OPEN_STATUSES = ['CREATED', 'RECEIVED', 'INITIALIZED'];
+    /** No final answer yet, or authorized and still not recorded. */
+    private const OPEN_STATUSES = ['CREATED', 'RECEIVED', 'INITIALIZED', 'AUTHORIZED'];
 
     /**
      * @param int|null $invoiceId Checks only this invoice, right away.

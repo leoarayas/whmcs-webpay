@@ -145,6 +145,9 @@ class TransactionStore
     }
 
     /**
+     * The payment flow leaves payment_recorded out: the claim and its release own
+     * that flag, and writing it here could undo a release.
+     *
      * @param array<string,mixed> $payload
      */
     public static function saveCommitResult(string $token, array $payload): void
@@ -163,11 +166,14 @@ class TransactionStore
             'status' => $payload['status'] ?? null,
             'response_code' => $payload['response_code'] ?? null,
             'authorization_code' => $payload['authorization_code'] ?? null,
-            'payment_recorded' => !empty($payload['payment_recorded']),
             'raw_response' => $payload['raw_response'] ?? null,
             'source' => $payload['source'] ?? null,
             'updated_at' => $now,
         ];
+
+        if (array_key_exists('payment_recorded', $payload)) {
+            $data['payment_recorded'] = !empty($payload['payment_recorded']);
+        }
 
         if ($existing) {
             Capsule::table(self::TABLE)->where('id', $existing->id)->update($data);
@@ -175,6 +181,7 @@ class TransactionStore
         }
 
         $data['token_ws'] = $token;
+        $data += ['payment_recorded' => false];
         $data['created_at'] = $now;
         Capsule::table(self::TABLE)->insert($data);
     }

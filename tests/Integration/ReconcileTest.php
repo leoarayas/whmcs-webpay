@@ -88,6 +88,43 @@ final class ReconcileTest extends \PHPUnit\Framework\TestCase
         self::assertCount(1, $GLOBALS['test_invoice_payments']);
     }
 
+    public function testReturnDuringAFailingWriteKeepsThePaymentRecoverable(): void
+    {
+        $this->pending('tok', 3600);
+        $GLOBALS['test_transbank_api_factory'] = static function (): WebpayDirecto\TransbankClientInterface {
+            return new class implements WebpayDirecto\TransbankClientInterface {
+                public function createTransaction(array $payload): array
+                {
+                    throw new \LogicException('not used');
+                }
+
+                public function commitTransaction(string $token): array
+                {
+                    return $this->getTransactionStatus($token);
+                }
+
+                public function getTransactionStatus(string $token): array
+                {
+                    return [
+                        'status' => 'AUTHORIZED',
+                        'response_code' => 0,
+                        'amount' => 16535,
+                        'session_id' => 'INV-100',
+                        'buy_order' => 'INV100-ORDER',
+                    ];
+                }
+            };
+        };
+
+        // The cron holds the claim while the customer returns, then its write fails.
+        WebpayDirecto\TransactionStore::claimPaymentRecorded('tok', 'reconcile');
+        WebpayDirecto\PaymentProcessor::processCommitToken('tok');
+        WebpayDirecto\TransactionStore::releasePaymentClaim('tok');
+
+        self::assertSame('recorded', WebpayDirecto\Reconciler::run(time(), 100)[0]['outcome']);
+        self::assertCount(1, $GLOBALS['test_invoice_payments']);
+    }
+
     public function testDoesNotDuplicateAPaymentAlreadyInWhmcs(): void
     {
         $this->pending('tok', 3600);

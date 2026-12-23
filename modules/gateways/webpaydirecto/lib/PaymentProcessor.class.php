@@ -102,7 +102,6 @@ class PaymentProcessor
             'status' => $status,
             'response_code' => $responseCode,
             'authorization_code' => (string) ($commitResponse['authorization_code'] ?? ''),
-            'payment_recorded' => $paymentRecorded,
             'raw_response' => json_encode($commitResponse, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'source' => $source,
         ]);
