@@ -34,6 +34,7 @@ class TransactionStore
             'correlation_id' => $correlationId,
             'status' => 'RECEIVED',
             'commit_attempts' => 0,
+            'payment_recorded' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -137,6 +138,7 @@ class TransactionStore
             'source' => $source,
             'commit_attempts' => 1,
             'status' => 'RECEIVED',
+            'payment_recorded' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -184,23 +186,29 @@ class TransactionStore
         return $row ? !empty($row->payment_recorded) : false;
     }
 
+    /**
+     * Claims the right to record a payment. The check and the write are a single
+     * conditional update, so only one of two concurrent callers gets true.
+     */
     public static function claimPaymentRecorded(string $token, string $source): bool
     {
         self::ensureTable();
 
         $now = date('Y-m-d H:i:s');
-        $existing = Capsule::table(self::TABLE)->where('token_ws', $token)->first();
-        if ($existing) {
-            if (!empty($existing->payment_recorded)) {
-                return false;
-            }
-
-            Capsule::table(self::TABLE)->where('id', $existing->id)->update([
+        $claimed = Capsule::table(self::TABLE)
+            ->where('token_ws', $token)
+            ->where('payment_recorded', false)
+            ->update([
                 'payment_recorded' => true,
                 'source' => $source,
                 'updated_at' => $now,
             ]);
+        if ($claimed > 0) {
             return true;
+        }
+
+        if (Capsule::table(self::TABLE)->where('token_ws', $token)->exists()) {
+            return false;
         }
 
         Capsule::table(self::TABLE)->insert([
@@ -214,6 +222,13 @@ class TransactionStore
             'updated_at' => $now,
         ]);
         return true;
+    }
+
+    public static function releasePaymentClaim(string $token): void
+    {
+        Capsule::table(self::TABLE)
+            ->where('token_ws', $token)
+            ->update(['payment_recorded' => false]);
     }
 
     public static function recordCallbackAttempt(string $tokenWs): void

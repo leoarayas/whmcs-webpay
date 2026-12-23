@@ -37,6 +37,7 @@ class FakeQuery
 {
     private string $table;
     private array $filters = [];
+    private ?string $orderColumn = null;
 
     public function __construct(string $table)
     {
@@ -74,6 +75,13 @@ class FakeQuery
         $rows = array_filter(FakeCapsule::$tables[$this->table], function (array $row): bool {
             return $this->matches($row);
         });
+
+        $column = $this->orderColumn;
+        if ($column !== null) {
+            usort($rows, static function (array $a, array $b) use ($column): int {
+                return $a[$column] <=> $b[$column];
+            });
+        }
 
         return array_values(array_map(static function (array $row) {
             return (object) $row;
@@ -147,13 +155,27 @@ class FakeQuery
         return $this->findIndex() !== null;
     }
 
-    public function update(array $data): void
+    public function update(array $data): int
     {
+        // One-shot hook to interleave another writer right before this update.
+        $hook = FakeCapsule::$beforeUpdate;
+        if ($hook !== null) {
+            FakeCapsule::$beforeUpdate = null;
+            $hook();
+        }
+
         $index = $this->findIndex();
         if ($index === null) {
-            return;
+            return 0;
         }
         FakeCapsule::$tables[$this->table][$index] = array_merge(FakeCapsule::$tables[$this->table][$index], $data);
+        return 1;
+    }
+
+    public function orderBy(string $column): self
+    {
+        $this->orderColumn = $column;
+        return $this;
     }
 
     public function insert(array $data): void
@@ -179,10 +201,12 @@ class FakeQuery
 class FakeCapsule
 {
     public static array $tables = [];
+    public static ?\Closure $beforeUpdate = null;
 
     public static function reset(): void
     {
         self::$tables = [];
+        self::$beforeUpdate = null;
     }
 
     public static function schema(): FakeSchema
@@ -235,6 +259,9 @@ if (!function_exists('checkCbInvoiceID')) {
 if (!function_exists('addInvoicePayment')) {
     function addInvoicePayment(int $invoiceId, string $transactionId, float $amount, float $fees, string $gateway): void
     {
+        if (!empty($GLOBALS['test_payment_failure'])) {
+            throw new \RuntimeException('payment write failed');
+        }
         if (isset($GLOBALS['test_invoice_payments'])) {
             $GLOBALS['test_invoice_payments'][] = compact('invoiceId', 'transactionId', 'amount', 'fees', 'gateway');
         }

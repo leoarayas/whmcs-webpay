@@ -19,6 +19,7 @@ final class ReconcileTest extends \PHPUnit\Framework\TestCase
         $GLOBALS['test_invoice_payments'] = [];
         $GLOBALS['test_status_calls'] = [];
         $GLOBALS['test_status_response'] = [];
+        $GLOBALS['test_payment_failure'] = false;
         FakeCapsule::table('tblinvoices')->insert(['id' => 100, 'status' => 'Unpaid']);
 
         $GLOBALS['test_transbank_api_factory'] = static function (): WebpayDirecto\TransbankClientInterface {
@@ -60,6 +61,53 @@ final class ReconcileTest extends \PHPUnit\Framework\TestCase
         self::assertSame([], $second);
         self::assertCount(1, $GLOBALS['test_invoice_payments']);
         self::assertSame('tok', $GLOBALS['test_invoice_payments'][0]['transactionId']);
+    }
+
+    public function testOnlyOneOfTwoConcurrentClaimsWins(): void
+    {
+        $this->pending('tok', 3600);
+        $other = null;
+        FakeCapsule::$beforeUpdate = static function () use (&$other): void {
+            $other = WebpayDirecto\TransactionStore::claimPaymentRecorded('tok', 'return');
+        };
+
+        $mine = WebpayDirecto\TransactionStore::claimPaymentRecorded('tok', 'reconcile');
+
+        self::assertTrue($other);
+        self::assertFalse($mine);
+    }
+
+    public function testFailedPaymentWriteIsRetriedLater(): void
+    {
+        $this->pending('tok', 3600);
+        $GLOBALS['test_payment_failure'] = true;
+        self::assertSame('error', WebpayDirecto\Reconciler::run(self::NOW)[0]['outcome']);
+
+        $GLOBALS['test_payment_failure'] = false;
+        self::assertSame('recorded', WebpayDirecto\Reconciler::run(self::NOW + 7200)[0]['outcome']);
+        self::assertCount(1, $GLOBALS['test_invoice_payments']);
+    }
+
+    public function testDoesNotDuplicateAPaymentAlreadyInWhmcs(): void
+    {
+        $this->pending('tok', 3600);
+        FakeCapsule::table('tblaccounts')->insert(['transid' => 'tok']);
+
+        self::assertSame('already_recorded', WebpayDirecto\Reconciler::run(self::NOW)[0]['outcome']);
+        self::assertSame([], WebpayDirecto\Reconciler::run(self::NOW + 7200));
+        self::assertCount(0, $GLOBALS['test_invoice_payments']);
+    }
+
+    public function testCronRunChecksOnlyAFewAndReachesTheRestNextTime(): void
+    {
+        $GLOBALS['test_status_response'] = ['status' => 'INITIALIZED'];
+        for ($i = 1; $i <= 7; $i++) {
+            $this->pending('tok' . $i, 3600);
+        }
+
+        self::assertCount(5, WebpayDirecto\Reconciler::run(self::NOW));
+        self::assertCount(2, WebpayDirecto\Reconciler::run(self::NOW + 60));
+        self::assertCount(7, array_unique($GLOBALS['test_status_calls']));
     }
 
     public function testUnconfirmedTransactionIsLeftPendingAndThrottled(): void

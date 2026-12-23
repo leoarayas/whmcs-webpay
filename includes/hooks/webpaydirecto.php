@@ -38,6 +38,7 @@ add_hook('AdminInvoicesControlsOutput', 1, function ($vars) {
         check_token('WHMCS.admin.default');
         $labels = [
             'recorded' => 'pago autorizado y registrado (recarga la factura)',
+            'already_recorded' => 'el pago ya estaba registrado',
             'pending' => 'sin confirmar en Transbank',
             'rejected' => 'rechazado o anulado',
             'needs_review' => 'autorizado en Transbank, pero no se registró: revisar a mano',
