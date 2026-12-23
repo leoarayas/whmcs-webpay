@@ -63,6 +63,23 @@ class FakeQuery
         return $this;
     }
 
+    public function whereIn(string $column, array $values): self
+    {
+        $this->filters[] = [$column, 'in', $values];
+        return $this;
+    }
+
+    public function get(): array
+    {
+        $rows = array_filter(FakeCapsule::$tables[$this->table], function (array $row): bool {
+            return $this->matches($row);
+        });
+
+        return array_values(array_map(static function (array $row) {
+            return (object) $row;
+        }, $rows));
+    }
+
     private function matches(array $row): bool
     {
         foreach ($this->filters as [$column, $operator, $value]) {
@@ -73,6 +90,11 @@ class FakeQuery
             switch ($operator) {
                 case '=':
                     if ($rowValue != $value) {
+                        return false;
+                    }
+                    break;
+                case 'in':
+                    if (!in_array($rowValue, $value, true)) {
                         return false;
                     }
                     break;

@@ -119,6 +119,11 @@ class TransbankApi implements TransbankClientInterface
         ];
     }
 
+    public function getTransactionStatus(string $token): array
+    {
+        return [];
+    }
+
     public function commitTransaction(string $token): array
     {
         return [
@@ -145,6 +150,8 @@ namespace WebpayDirecto;
 interface TransbankClientInterface
 {
     public function createTransaction(array $payload): array;
+    public function getTransactionStatus(string $token): array;
+
     public function commitTransaction(string $token): array;
 }
 INNERPHP

@@ -50,6 +50,11 @@ final class CreateCommitFlowTest extends \PHPUnit\Framework\TestCase
                     ];
                 }
 
+                public function getTransactionStatus(string $token): array
+                {
+                    return [];
+                }
+
                 public function commitTransaction(string $token): array
                 {
                     if (!empty($GLOBALS['test_commit_response'])) {

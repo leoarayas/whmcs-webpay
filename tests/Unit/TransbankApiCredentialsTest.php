@@ -80,6 +80,11 @@ final class TransbankApiCredentialsTest extends TestCase
                 return [];
             }
 
+            public function getTransactionStatus(string $token): array
+            {
+                return [];
+            }
+
             public function commitTransaction(string $token): array
             {
                 return [];
